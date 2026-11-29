@@ -101,8 +101,8 @@ Write-Host 'Client key e Client secret: developers.tiktok.com > Monitor de Views
 $ck = if ($SoGmail) { '' } else { Read-Segredo 'Cole o Client key do TikTok' }
 if ($ck) {
   $cs = Read-Segredo 'Cole o Client secret do TikTok'
-  Set-Segredo 'TIKTOK_CLIENT_KEY' $ck
-  Set-Segredo 'TIKTOK_CLIENT_SECRET' $cs
+  # a chave e o segredo so sao guardados depois que o TikTok aceitar (la embaixo),
+  # para uma chave digitada errado nao derrubar o monitor dos outros canais
 
   $redirect = 'http://localhost:8765/callback/'
   $bytes = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
@@ -136,6 +136,8 @@ if ($ck) {
     client_key = $ck; client_secret = $cs; code = $code; grant_type = 'authorization_code';
     redirect_uri = $redirect.TrimEnd('/'); code_verifier = $verifier }
   if (-not $tok.refresh_token) { throw "TikTok recusou: $($tok.error_description)" }
+  Set-Segredo 'TIKTOK_CLIENT_KEY' $ck
+  Set-Segredo 'TIKTOK_CLIENT_SECRET' $cs
   Set-Segredo $SegredoTikTok $tok.refresh_token
   Write-Host "  Escopos autorizados: $($tok.scope)" -ForegroundColor Green
 }
