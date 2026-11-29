@@ -25,6 +25,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone, timedelta
+from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
 ESTADO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "estado.json")
@@ -286,8 +287,110 @@ def montar_relatorio(atuais, anteriores, inscritos, situacao, por_hora, erros):
     return assunto, "\n".join(linhas), bool(subindo), resumo_whats
 
 
-def enviar_email(usuario, senha, para, assunto, texto):
-    msg = MIMEText(texto, "plain", "utf-8")
+# Visual do e-mail (estilos inline, que o Gmail respeita), no modelo da planilha do Paulo
+AZUL_ESCURO, AZUL, BORDA = "#5b9bd5", "#9dc3e6", "#7f7f7f"
+TD = f"border:1px solid {BORDA};padding:4px 10px;font-size:13px;"
+TH = TD + f"background:{AZUL};font-weight:bold;text-align:center;"
+TITULO = TD + f"background:{AZUL_ESCURO};font-weight:bold;text-align:center;font-size:14px;"
+TABELA = "border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:#000;margin:0 0 6px 0;"
+
+
+def esc(texto):
+    import html
+    return html.escape(str(texto))
+
+
+def tabela_html(titulo, cabecalho, linhas, larguras=None):
+    n = len(cabecalho)
+    partes = [f'<table style="{TABELA}" cellpadding="0" cellspacing="0">']
+    if titulo:
+        partes.append(f'<tr><td colspan="{n}" style="{TITULO}">{esc(titulo)}</td></tr>')
+    partes.append("<tr>" + "".join(
+        f'<td style="{TH}{("width:" + larguras[i] + ";") if larguras else ""}">{esc(c)}</td>'
+        for i, c in enumerate(cabecalho)) + "</tr>")
+    for linha in linhas:
+        celulas = []
+        for valor, alinhar in linha:
+            celulas.append(f'<td style="{TD}text-align:{alinhar};">{valor}</td>')
+        partes.append("<tr>" + "".join(celulas) + "</tr>")
+    partes.append("</table>")
+    return "".join(partes)
+
+
+def montar_html(atuais, inscritos, situacao, por_hora, erros):
+    """Mesmo conteudo do relatorio em texto, em tabelas formatadas para o e-mail.
+    Usa o campo "ganho" que montar_relatorio ja calculou em cada video."""
+    agora = datetime.now(BRT).strftime("%d/%m/%Y %H:%M")
+    aviso = {"nao configurado": "<i>não configurado</i>", "erro": "<i>erro (veja abaixo)</i>"}
+    C, E = "center", "left"
+    blocos = [f'<p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#555;">'
+              f'Atualizado em {agora} (horário de Brasília)</p>']
+
+    for c in CANAIS:
+        nome = c["nome"]
+        resumo, destaques = [], []
+        for plat in PLATAFORMAS:
+            sit = situacao.get((nome, plat))
+            if sit != "ok":
+                resumo.append([(plat, C), (aviso.get(sit, "—"), C), ("—", C), ("—", C)])
+                continue
+            vs = [v for v in atuais.values() if v["canal"] == nome and v["plataforma"] == plat]
+            ganhos = [v["ganho"] for v in vs if v["ganho"] is not None]
+            resumo.append([(plat, C), (fmt(len(vs)), C), (fmt(sum(ganhos) if ganhos else None), C),
+                           (fmt(sum(v["views"] for v in vs)), C)])
+            if vs:
+                destaques.append(max(vs, key=lambda v: (v["ganho"] or 0, v["views"])))
+        blocos.append(tabela_html(f"Monitor de Views - {nome}",
+                                  ["Plataforma", "# Vídeos (Quantidade)", "View última hora", "View total"],
+                                  resumo, ["110px", "200px", "130px", "110px"]))
+        if destaques:
+            linhas = []
+            for v in destaques:
+                titulo = esc(v["titulo"])
+                if v["url"]:
+                    titulo = f'<a href="{esc(v["url"])}" style="color:#000;text-decoration:none;">{titulo}</a>'
+                linhas.append([(v["plataforma"], C), (titulo, E), (fmt(v["ganho"]), C),
+                               (fmt(v["views"]), C), (fmt(v["curtidas"]), C)])
+            blocos.append(tabela_html(None, ["Plataforma", "Título vídeo", "View última hora",
+                                             "View total", "Likes"], linhas,
+                                      ["110px", "420px", "130px", "110px", "60px"]))
+        blocos.append("<br>")
+
+    linhas = []
+    for c in CANAIS:
+        for plat in PLATAFORMAS:
+            chave = (c["nome"], plat)
+            valor = fmt(inscritos[chave]) if chave in inscritos else aviso.get(situacao.get(chave), "—")
+            linhas.append([(esc(c["nome"]), C), (plat, C), (valor, C)])
+    blocos.append(tabela_html(None, ["Canal", "Plataforma", "INSCRITO"], linhas,
+                              ["160px", "160px", "110px"]))
+
+    subindo = sorted([v for v in atuais.values() if v["ganho"] and v["ganho"] >= por_hora],
+                     key=lambda v: v["ganho"], reverse=True)
+    rodape = []
+    if subindo:
+        itens = "".join(f'<li><b>{esc(v["canal"])} / {v["plataforma"]}</b>: +{fmt(v["ganho"])}/h, '
+                        f'{fmt(v["views"])} views — <a href="{esc(v["url"])}">{esc(v["titulo"])}</a></li>'
+                        for v in subindo)
+        rodape.append(f"<p><b>🔥 Viralizando agora (+{fmt(por_hora)} views/hora ou mais)</b></p><ul>{itens}</ul>")
+    if any(v["ganho"] is None for v in atuais.values()):
+        rodape.append('<p style="color:#555;font-size:12px;">— na coluna "View última hora" = vídeo novo '
+                      "no monitor; a comparação aparece a partir da próxima hora.</p>")
+    for e in erros:
+        rodape.append(f'<p style="color:#c00;">⚠️ <b>Problema:</b> {esc(e)}</p>')
+    if rodape:
+        blocos.append('<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;">'
+                      + "".join(rodape) + "</div>")
+    return '<div style="font-family:Arial,Helvetica,sans-serif;">' + "".join(blocos) + "</div>"
+
+
+def enviar_email(usuario, senha, para, assunto, texto, html=None):
+    if html:
+        msg = MIMEMultipart("alternative")
+        msg.attach(MIMEText(texto, "plain", "utf-8"))
+        msg.attach(MIMEText(html, "html", "utf-8"))
+    else:
+        msg = MIMEText(texto, "plain", "utf-8")
     msg["Subject"], msg["From"], msg["To"] = assunto, usuario, para
     with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context(), timeout=60) as s:
         s.ehlo()
@@ -349,22 +452,28 @@ def main():
 
     falhou = not atuais and bool(erros)
     if env("MODO_RELATORIO", "sempre") == "sempre" or tem_alerta or erros:
-        if env("GITHUB_TOKEN") and env("GITHUB_REPOSITORY"):
+        # 1o: e-mail formatado pelo Gmail. Se nao estiver configurado ou falhar,
+        # cai no plano B: comentario na issue (o GitHub manda o e-mail, sem formatacao).
+        email_ok = False
+        if env("GMAIL_USER") and env("GMAIL_APP_PASSWORD"):
+            try:
+                html = montar_html(atuais, inscritos, situacao, int(env("VIRAL_POR_HORA", "1000")), erros)
+                enviar_email(env("GMAIL_USER"), env("GMAIL_APP_PASSWORD"),
+                             env("EMAIL_TO", env("GMAIL_USER")), "📊 " + assunto, texto, html)
+                print("E-mail formatado enviado pelo Gmail.")
+                email_ok = True
+            except Exception as e:  # noqa: BLE001
+                print(f"ERRO NO E-MAIL: o Gmail recusou ({type(e).__name__}: {e}). "
+                      "Confira se GMAIL_USER e o endereco completo e se GMAIL_APP_PASSWORD e uma senha de app.")
+                erros.append(f"o e-mail do Gmail falhou ({type(e).__name__}); este aviso veio pelo GitHub.")
+                texto += f"\n\n⚠️ **Problema:** {erros[-1]}"
+        if not email_ok and env("GITHUB_TOKEN") and env("GITHUB_REPOSITORY"):
             try:
                 n = publicar_no_github(env("GITHUB_TOKEN"), env("GITHUB_REPOSITORY"),
                                        env("GITHUB_REPOSITORY_OWNER", ""), assunto, texto)
                 print(f"Relatorio publicado na issue #{n} (o GitHub envia o e-mail).")
             except Exception as e:  # noqa: BLE001
                 print(f"ERRO AO PUBLICAR NO GITHUB: {e}")
-                falhou = True
-        if env("GMAIL_USER") and env("GMAIL_APP_PASSWORD"):
-            try:
-                enviar_email(env("GMAIL_USER"), env("GMAIL_APP_PASSWORD"),
-                             env("EMAIL_TO", env("GMAIL_USER")), assunto, texto)
-                print("E-mail enviado.")
-            except smtplib.SMTPException as e:
-                print(f"ERRO NO E-MAIL: o Gmail recusou o login ({type(e).__name__}: {e}). "
-                      "Confira se GMAIL_USER e o endereco completo e se GMAIL_APP_PASSWORD e uma senha de app.")
                 falhou = True
     if whats and env("CALLMEBOT_PHONE") and env("CALLMEBOT_APIKEY"):
         try:
