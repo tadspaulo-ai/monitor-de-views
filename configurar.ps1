@@ -19,6 +19,7 @@ function Read-Segredo([string]$texto) {
 function Set-Segredo([string]$nome, [string]$valor) {
   if ([string]::IsNullOrWhiteSpace($valor)) { Write-Host "  (pulado: $nome)" -ForegroundColor DarkGray; return }
   & $gh secret set $nome --repo $Repo --body $valor | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "O GitHub nao guardou $nome (o GitHub CLI deu erro; veja a mensagem acima)." }
   Write-Host "  OK: $nome guardado no GitHub" -ForegroundColor Green
 }
 
