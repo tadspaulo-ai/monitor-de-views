@@ -100,7 +100,11 @@ Write-Host '--- TikTok ---' -ForegroundColor Yellow
 Write-Host 'Client key e Client secret: developers.tiktok.com > Monitor de Views > Sandbox > Credentials.'
 $ck = if ($SoGmail) { '' } else { Read-Segredo 'Cole o Client key do TikTok' }
 if ($ck) {
-  $cs = Read-Segredo 'Cole o Client secret do TikTok'
+  do {
+    $cs = Read-Segredo 'Cole o Client secret do TikTok (clique com o botao direito para colar)'
+    if ($cs.Length -lt 20) { Write-Host "  O Client secret ficou vazio ou curto ($($cs.Length) caracteres). Copie de novo no site e cole." -ForegroundColor Red }
+  } while ($cs.Length -lt 20)
+  Write-Host "  Client key com $($ck.Length) caracteres e Client secret com $($cs.Length) caracteres." -ForegroundColor DarkGray
   # a chave e o segredo so sao guardados depois que o TikTok aceitar (la embaixo),
   # para uma chave digitada errado nao derrubar o monitor dos outros canais
 
