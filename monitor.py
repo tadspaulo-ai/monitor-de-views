@@ -207,6 +207,50 @@ def coletar():
     return videos, inscritos, situacao, erros
 
 
+# ---------------------------------------------------------------- Historico de inscritos
+def atualizar_historico_inscritos(historico, inscritos, hoje):
+    """Guarda 1 numero por dia (o ultimo do dia) para cada canal/plataforma.
+    historico = {"Canal|Plataforma": {"AAAA-MM-DD": n}}. Mantem ~13 meses."""
+    dia = hoje.strftime("%Y-%m-%d")
+    for (canal, plat), n in inscritos.items():
+        if n is None:
+            continue
+        serie = historico.setdefault(f"{canal}|{plat}", {})
+        serie[dia] = n
+        for velho in sorted(serie)[:-400]:
+            del serie[velho]
+    return historico
+
+
+def referencia_mes_anterior(historico, hoje):
+    """Para cada canal/plataforma: (numero, data) do ultimo registro do mes anterior.
+    Enquanto ainda nao existe registro do mes passado, usa o registro mais antigo
+    que houver (a data vai junto, para o relatorio mostrar de quando e)."""
+    inicio_mes = hoje.strftime("%Y-%m-01")
+    refs = {}
+    for chave, serie in historico.items():
+        canal, plat = chave.split("|", 1)
+        antes = [d for d in sorted(serie) if d < inicio_mes]
+        dia = antes[-1] if antes else min(serie)
+        refs[(canal, plat)] = (serie[dia], dia)
+    return refs
+
+
+def variacao(antes, agora):
+    """Devolve (texto, sinal) da variacao percentual. sinal: 1 subiu, -1 caiu, 0 igual/sem base."""
+    if antes is None or agora is None:
+        return "—", 0
+    if antes == 0:
+        return ("—", 0) if agora == 0 else (f"+{fmt(agora)} (base 0)", 1)
+    pct = (agora - antes) / antes * 100
+    texto = ("0%" if pct == 0 else f"{pct:+.1f}%").replace(".", ",")
+    return texto, (1 if pct > 0 else -1 if pct < 0 else 0)
+
+
+def data_br(iso):
+    return f"{iso[8:10]}/{iso[5:7]}/{iso[0:4]}"
+
+
 # ---------------------------------------------------------------- Relatorio
 def fmt(n):
     return "—" if n is None else f"{n:,}".replace(",", ".")
@@ -216,7 +260,8 @@ def celula(texto):
     return str(texto).replace("|", "\\|").replace("\n", " ")
 
 
-def montar_relatorio(atuais, anteriores, inscritos, situacao, por_hora, erros):
+def montar_relatorio(atuais, anteriores, inscritos, situacao, por_hora, erros, refs=None):
+    refs = refs or {}
     agora = datetime.now(BRT).strftime("%d/%m/%Y %H:%M")
     for chave, v in atuais.items():
         antes = anteriores.get(chave, {}).get("views")
@@ -262,6 +307,18 @@ def montar_relatorio(atuais, anteriores, inscritos, situacao, por_hora, erros):
             chave = (c["nome"], plat)
             valor = fmt(inscritos[chave]) if chave in inscritos else aviso_sit.get(situacao.get(chave), "—")
             linhas.append(f"| {c['nome']} | {plat} | {valor} |")
+    linhas.append("")
+
+    linhas += ["### Inscritos - mês anterior x hoje", "",
+               "| Canal | Plataforma | Mês anterior | Hoje | Variação |", "|:---:|:---:|:---:|:---:|:---:|"]
+    for c in CANAIS:
+        for plat in PLATAFORMAS:
+            chave = (c["nome"], plat)
+            antes, dia = refs.get(chave, (None, None))
+            agora = inscritos.get(chave)
+            txt, _ = variacao(antes, agora)
+            antes_txt = f"{fmt(antes)} ({data_br(dia)})" if dia else "—"
+            linhas.append(f"| {c['nome']} | {plat} | {antes_txt} | {fmt(agora)} | {txt} |")
     linhas.append("")
 
     if subindo:
@@ -317,7 +374,8 @@ def tabela_html(titulo, cabecalho, linhas, larguras=None):
     return "".join(partes)
 
 
-def montar_html(atuais, inscritos, situacao, por_hora, erros):
+def montar_html(atuais, inscritos, situacao, por_hora, erros, refs=None):
+    refs = refs or {}
     """Mesmo conteudo do relatorio em texto, em tabelas formatadas para o e-mail.
     Usa o campo "ganho" que montar_relatorio ja calculou em cada video."""
     agora = datetime.now(BRT).strftime("%d/%m/%Y %H:%M")
@@ -364,6 +422,30 @@ def montar_html(atuais, inscritos, situacao, por_hora, erros):
             linhas.append([(esc(c["nome"]), C), (plat, C), (valor, C)])
     blocos.append(tabela_html(None, ["Canal", "Plataforma", "INSCRITO"], linhas,
                               ["160px", "160px", "110px"]))
+    blocos.append("<br>")
+
+    cores = {1: "#1e7b34", -1: "#c00000", 0: "#000"}
+    fundos = {1: "#e2efda", -1: "#fbe2e2", 0: "#fff"}
+    linhas = []
+    for c in CANAIS:
+        for plat in PLATAFORMAS:
+            chave = (c["nome"], plat)
+            antes, dia = refs.get(chave, (None, None))
+            agora = inscritos.get(chave)
+            txt, sinal = variacao(antes, agora)
+            antes_txt = (f'{fmt(antes)} <span style="color:#777;font-size:11px;">({data_br(dia)})</span>'
+                         if dia else "—")
+            var_txt = (f'<span style="color:{cores[sinal]};font-weight:bold;">{esc(txt)}</span>'
+                       if sinal else esc(txt))
+            linhas.append([(esc(c["nome"]), C), (plat, C), (antes_txt, C), (fmt(agora), C),
+                           (var_txt, C + f';background:{fundos[sinal]}')])
+    blocos.append(tabela_html("Inscritos - mês anterior x hoje",
+                              ["Canal", "Plataforma", "Mês anterior", "Hoje", "Variação %"], linhas,
+                              ["160px", "110px", "150px", "80px", "110px"]))
+    if any(dia and dia >= datetime.now(BRT).strftime("%Y-%m-01") for _, dia in refs.values()):
+        blocos.append('<p style="font-family:Arial,Helvetica,sans-serif;color:#555;font-size:12px;'
+                      'margin:2px 0 0 0;">O monitor começou a guardar os inscritos em 29/11/2026. '
+                      'Até existir o registro do mês anterior, a comparação é com a data entre parênteses.</p>')
 
     subindo = sorted([v for v in atuais.values() if v["ganho"] and v["ganho"] >= por_hora],
                      key=lambda v: v["ganho"], reverse=True)
@@ -432,14 +514,18 @@ def enviar_whatsapp(telefone, apikey, texto):
 
 # ---------------------------------------------------------------- Main
 def main():
-    anteriores = {}
+    estado = {}
     if os.path.exists(ESTADO):
         with open(ESTADO, encoding="utf-8") as f:
-            anteriores = json.load(f).get("videos", {})
+            estado = json.load(f)
+    anteriores = estado.get("videos", {})
 
     atuais, inscritos, situacao, erros = coletar()
+    agora_brt = datetime.now(BRT)
+    historico = atualizar_historico_inscritos(estado.get("inscritos", {}), inscritos, agora_brt)
+    refs = referencia_mes_anterior(historico, agora_brt)
     assunto, texto, tem_alerta, whats = montar_relatorio(
-        atuais, anteriores, inscritos, situacao, int(env("VIRAL_POR_HORA", "1000")), erros)
+        atuais, anteriores, inscritos, situacao, int(env("VIRAL_POR_HORA", "1000")), erros, refs)
     print(texto)
 
     # guarda so os numeros necessarios para a proxima comparacao (antes de enviar,
@@ -448,7 +534,8 @@ def main():
     for k, v in anteriores.items():  # nao perde o historico se uma plataforma falhar
         salvar.setdefault(k, v)
     with open(ESTADO, "w", encoding="utf-8") as f:
-        json.dump({"atualizado": datetime.now(timezone.utc).isoformat(), "videos": salvar}, f, indent=1)
+        json.dump({"atualizado": datetime.now(timezone.utc).isoformat(), "videos": salvar,
+                   "inscritos": historico}, f, indent=1)
 
     falhou = not atuais and bool(erros)
     if env("MODO_RELATORIO", "sempre") == "sempre" or tem_alerta or erros:
@@ -457,7 +544,7 @@ def main():
         email_ok = False
         if env("GMAIL_USER") and env("GMAIL_APP_PASSWORD"):
             try:
-                html = montar_html(atuais, inscritos, situacao, int(env("VIRAL_POR_HORA", "1000")), erros)
+                html = montar_html(atuais, inscritos, situacao, int(env("VIRAL_POR_HORA", "1000")), erros, refs)
                 enviar_email(env("GMAIL_USER"), env("GMAIL_APP_PASSWORD"),
                              env("EMAIL_TO", env("GMAIL_USER")), "📊 " + assunto, texto, html)
                 print("E-mail formatado enviado pelo Gmail.")
