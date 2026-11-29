@@ -1,14 +1,19 @@
-"""Monitor de Views: le as estatisticas dos videos do YouTube e do TikTok,
-compara com a rodada anterior e envia um relatorio por e-mail (Gmail) e,
-opcionalmente, por WhatsApp (CallMeBot).
+"""Monitor de Views: le as estatisticas dos videos e os inscritos dos 3 canais
+(Cortes Games, Ouvido Afiado e Sharp Ear Quiz) no YouTube e no TikTok, compara
+com a rodada anterior e publica um relatorio em tabelas (comentario na issue #1,
+que o GitHub manda por e-mail) e, opcionalmente, alertas por WhatsApp (CallMeBot).
 
 Configuracao por variaveis de ambiente (segredos do GitHub Actions):
-  YT_API_KEY, YT_CHANNEL            -> chave da API e @handle ou ID do canal
-  TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, TIKTOK_REFRESH_TOKEN
+  YT_API_KEY                         -> chave da API do YouTube (vale para os 3 canais)
+  YT_CHANNEL                         -> @handle ou ID do canal Cortes Games
+  YT_CHANNEL_OUVIDO, YT_CHANNEL_SHARP (opcionais; padrao = handles abaixo)
+  TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET
+  TIKTOK_REFRESH_TOKEN               -> conta do TikTok do Cortes Games
+  TIKTOK_REFRESH_TOKEN_OUVIDO        -> conta do TikTok do Ouvido Afiado
+  TIKTOK_REFRESH_TOKEN_SHARP         -> conta do TikTok do Sharp Ear Quiz
   GMAIL_USER, GMAIL_APP_PASSWORD, EMAIL_TO (opcional; padrao = GMAIL_USER)
   CALLMEBOT_PHONE, CALLMEBOT_APIKEY (opcional, WhatsApp)
   VIRAL_POR_HORA   (padrao 1000)  -> views ganhas em 1 hora para virar alerta
-  VIRAL_TOTAL      (padrao 100000)-> total de views para entrar na lista de virais
   MODO_RELATORIO   (padrao "sempre"; "alertas" = so envia quando houver alerta)
 """
 import json
@@ -16,6 +21,7 @@ import os
 import smtplib
 import ssl
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone, timedelta
@@ -23,6 +29,17 @@ from email.mime.text import MIMEText
 
 ESTADO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "estado.json")
 BRT = timezone(timedelta(hours=-3))
+PLATAFORMAS = ("YouTube", "TikTok")
+
+# Os 3 canais. "yt_env"/"tt_env" = nome do segredo; "yt_padrao" = handle publico.
+CANAIS = [
+    {"nome": "Cortes Games", "yt_env": "YT_CHANNEL", "yt_padrao": None,
+     "tt_env": "TIKTOK_REFRESH_TOKEN"},
+    {"nome": "Ouvido Afiado", "yt_env": "YT_CHANNEL_OUVIDO", "yt_padrao": "@OuvidoAfiadoQuiz",
+     "tt_env": "TIKTOK_REFRESH_TOKEN_OUVIDO"},
+    {"nome": "Sharp Ear Quiz", "yt_env": "YT_CHANNEL_SHARP", "yt_padrao": "@SharpEarQuiz",
+     "tt_env": "TIKTOK_REFRESH_TOKEN_SHARP"},
+]
 
 
 def env(nome, padrao=None):
@@ -37,24 +54,33 @@ def http_json(url, data=None, headers=None, metodo=None):
 
 
 # ---------------------------------------------------------------- YouTube
-def youtube_videos(api_key, canal, limite=500):
+def youtube_canal(api_key, canal, limite=500):
+    """Devolve (videos, inscritos) de um canal do YouTube."""
     base = "https://www.googleapis.com/youtube/v3/"
-    params = {"part": "contentDetails,snippet", "key": api_key}
+    params = {"part": "contentDetails,statistics", "key": api_key}
     if canal.startswith("UC") and len(canal) == 24:
         params["id"] = canal
     else:
         params["forHandle"] = canal if canal.startswith("@") else "@" + canal
     dados = http_json(base + "channels?" + urllib.parse.urlencode(params))
     if not dados.get("items"):
-        raise RuntimeError(f"Canal do YouTube nao encontrado: {canal}")
-    uploads = dados["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+        raise RuntimeError(f"canal nao encontrado: {canal}")
+    item = dados["items"][0]
+    uploads = item["contentDetails"]["relatedPlaylists"]["uploads"]
+    est = item.get("statistics", {})
+    inscritos = None if est.get("hiddenSubscriberCount") else int(est.get("subscriberCount", 0))
 
     ids, pagina = [], None
     while len(ids) < limite:
         p = {"part": "contentDetails", "playlistId": uploads, "maxResults": 50, "key": api_key}
         if pagina:
             p["pageToken"] = pagina
-        resp = http_json(base + "playlistItems?" + urllib.parse.urlencode(p))
+        try:
+            resp = http_json(base + "playlistItems?" + urllib.parse.urlencode(p))
+        except urllib.error.HTTPError as e:
+            if e.code == 404 and not ids:  # canal sem nenhum video ainda
+                break
+            raise
         ids += [i["contentDetails"]["videoId"] for i in resp.get("items", [])]
         pagina = resp.get("nextPageToken")
         if not pagina:
@@ -73,7 +99,7 @@ def youtube_videos(api_key, canal, limite=500):
                 "curtidas": int(s.get("likeCount", 0)),
                 "comentarios": int(s.get("commentCount", 0)),
             }
-    return videos
+    return videos, inscritos
 
 
 # ---------------------------------------------------------------- TikTok
@@ -87,10 +113,23 @@ def tiktok_access_token(client_key, client_secret, refresh_token):
     resp = http_json("https://open.tiktokapis.com/v2/oauth/token/", data=corpo,
                      headers={"Content-Type": "application/x-www-form-urlencoded"})
     if "access_token" not in resp:
-        raise RuntimeError(f"TikTok recusou o refresh token: {resp.get('error_description') or resp}")
+        raise RuntimeError(f"recusou o refresh token: {resp.get('error_description') or resp}")
     if resp.get("refresh_token") and resp["refresh_token"] != refresh_token:
         print("AVISO: o TikTok emitiu um novo refresh token; rode configurar.ps1 de novo se o TikTok parar.")
     return resp["access_token"]
+
+
+def tiktok_checar(resp):
+    erro = resp.get("error", {})
+    if erro.get("code") not in (None, "ok"):
+        raise RuntimeError(erro.get("message") or erro)
+    return resp.get("data", {})
+
+
+def tiktok_inscritos(access_token):
+    url = "https://open.tiktokapis.com/v2/user/info/?fields=follower_count"
+    dados = tiktok_checar(http_json(url, headers={"Authorization": "Bearer " + access_token}))
+    return int(dados.get("user", {}).get("follower_count", 0))
 
 
 def tiktok_videos(access_token, limite=500):
@@ -101,14 +140,10 @@ def tiktok_videos(access_token, limite=500):
         corpo = {"max_count": 20}
         if cursor:
             corpo["cursor"] = cursor
-        resp = http_json(url, data=json.dumps(corpo).encode(), metodo="POST", headers={
+        dados = tiktok_checar(http_json(url, data=json.dumps(corpo).encode(), metodo="POST", headers={
             "Authorization": "Bearer " + access_token,
             "Content-Type": "application/json",
-        })
-        erro = resp.get("error", {})
-        if erro.get("code") not in (None, "ok"):
-            raise RuntimeError(f"Erro do TikTok: {erro.get('message') or erro}")
-        dados = resp.get("data", {})
+        }))
         for v in dados.get("videos", []):
             titulo = v.get("title") or v.get("video_description") or "(sem titulo)"
             videos["tt:" + v["id"]] = {
@@ -126,12 +161,61 @@ def tiktok_videos(access_token, limite=500):
     return videos
 
 
+# ---------------------------------------------------------------- Coleta
+def coletar():
+    """Le os 3 canais. Devolve (videos, inscritos, situacao, erros).
+    situacao[(canal, plataforma)] = "ok" | "nao configurado" | "erro"."""
+    videos, inscritos, situacao, erros = {}, {}, {}, []
+    yt_key = env("YT_API_KEY")
+    for c in CANAIS:
+        nome = c["nome"]
+        # YouTube
+        canal_yt = env(c["yt_env"], c["yt_padrao"])
+        if yt_key and canal_yt:
+            try:
+                vs, insc = youtube_canal(yt_key, canal_yt)
+                for v in vs.values():
+                    v["canal"] = nome
+                videos.update(vs)
+                inscritos[(nome, "YouTube")] = insc
+                situacao[(nome, "YouTube")] = "ok"
+            except Exception as e:  # noqa: BLE001
+                situacao[(nome, "YouTube")] = "erro"
+                erros.append(f"{nome} / YouTube: {e}")
+        else:
+            situacao[(nome, "YouTube")] = "nao configurado"
+        # TikTok
+        refresh = env(c["tt_env"])
+        if refresh and env("TIKTOK_CLIENT_KEY") and env("TIKTOK_CLIENT_SECRET"):
+            try:
+                token = tiktok_access_token(env("TIKTOK_CLIENT_KEY"), env("TIKTOK_CLIENT_SECRET"), refresh)
+                vs = tiktok_videos(token)
+                for v in vs.values():
+                    v["canal"] = nome
+                videos.update(vs)
+                situacao[(nome, "TikTok")] = "ok"
+                try:
+                    inscritos[(nome, "TikTok")] = tiktok_inscritos(token)
+                except Exception as e:  # noqa: BLE001
+                    erros.append(f"{nome} / TikTok (inscritos): {e}")
+            except Exception as e:  # noqa: BLE001
+                situacao[(nome, "TikTok")] = "erro"
+                erros.append(f"{nome} / TikTok: {e}")
+        else:
+            situacao[(nome, "TikTok")] = "nao configurado"
+    return videos, inscritos, situacao, erros
+
+
 # ---------------------------------------------------------------- Relatorio
 def fmt(n):
-    return f"{n:,}".replace(",", ".")
+    return "—" if n is None else f"{n:,}".replace(",", ".")
 
 
-def montar_relatorio(atuais, anteriores, por_hora, total_viral, erros):
+def celula(texto):
+    return str(texto).replace("|", "\\|").replace("\n", " ")
+
+
+def montar_relatorio(atuais, anteriores, inscritos, situacao, por_hora, erros):
     agora = datetime.now(BRT).strftime("%d/%m/%Y %H:%M")
     for chave, v in atuais.items():
         antes = anteriores.get(chave, {}).get("views")
@@ -139,50 +223,65 @@ def montar_relatorio(atuais, anteriores, por_hora, total_viral, erros):
 
     subindo = sorted([v for v in atuais.values() if v["ganho"] and v["ganho"] >= por_hora],
                      key=lambda v: v["ganho"], reverse=True)
-    virais = sorted([v for v in atuais.values() if v["views"] >= total_viral],
-                    key=lambda v: v["views"], reverse=True)
-    top_hora = sorted([v for v in atuais.values() if v["ganho"] and v["ganho"] > 0],
-                      key=lambda v: v["ganho"], reverse=True)[:5]
 
-    linhas = [f"Monitor de Views - {agora} (horario de Brasilia)", ""]
-    for plat in ("YouTube", "TikTok"):
-        vs = [v for v in atuais.values() if v["plataforma"] == plat]
-        if vs:
-            ganho = sum(v["ganho"] or 0 for v in vs)
-            sinal = "+" if ganho >= 0 else "-"
-            linhas.append(f"{plat}: {len(vs)} videos, {fmt(sum(v['views'] for v in vs))} views no total"
-                          f" ({sinal}{fmt(abs(ganho))} na ultima hora)")
+    aviso_sit = {"nao configurado": "_não configurado_", "erro": "_erro (veja abaixo)_"}
+    linhas = [f"_Atualizado em {agora} (horário de Brasília)_", ""]
+
+    for c in CANAIS:
+        nome = c["nome"]
+        linhas += [f"### Monitor de Views - {nome}", "",
+                   "| Plataforma | # Vídeos (Quantidade) | View última hora | View total |",
+                   "|:---:|:---:|:---:|:---:|"]
+        destaques = []
+        for plat in PLATAFORMAS:
+            sit = situacao.get((nome, plat))
+            if sit != "ok":
+                linhas.append(f"| {plat} | {aviso_sit.get(sit, '—')} | — | — |")
+                continue
+            vs = [v for v in atuais.values() if v["canal"] == nome and v["plataforma"] == plat]
+            ganhos = [v["ganho"] for v in vs if v["ganho"] is not None]
+            ganho = sum(ganhos) if ganhos else None
+            linhas.append(f"| {plat} | {fmt(len(vs))} | {fmt(ganho)} | {fmt(sum(v['views'] for v in vs))} |")
+            if vs:
+                # destaque = o que mais ganhou views na ultima hora (empate/sem dado: o mais visto)
+                destaques.append(max(vs, key=lambda v: (v["ganho"] or 0, v["views"])))
+        linhas.append("")
+        if destaques:
+            linhas += ["| Plataforma | Título vídeo | View última hora | View total | Likes |",
+                       "|:---:|:---|:---:|:---:|:---:|"]
+            for v in destaques:
+                titulo = f"[{celula(v['titulo'])}]({v['url']})" if v["url"] else celula(v["titulo"])
+                linhas.append(f"| {v['plataforma']} | {titulo} | {fmt(v['ganho'])} | "
+                              f"{fmt(v['views'])} | {fmt(v['curtidas'])} |")
+            linhas.append("")
+
+    linhas += ["### Inscritos", "", "| Canal | Plataforma | Inscritos |", "|:---:|:---:|:---:|"]
+    for c in CANAIS:
+        for plat in PLATAFORMAS:
+            chave = (c["nome"], plat)
+            valor = fmt(inscritos[chave]) if chave in inscritos else aviso_sit.get(situacao.get(chave), "—")
+            linhas.append(f"| {c['nome']} | {plat} | {valor} |")
     linhas.append("")
 
     if subindo:
-        linhas.append(f"ALERTA - VIRALIZANDO AGORA (+{fmt(por_hora)} views/hora ou mais):")
+        linhas.append(f"### 🔥 Viralizando agora (+{fmt(por_hora)} views/hora ou mais)")
         for v in subindo:
-            linhas.append(f"  [{v['plataforma']}] +{fmt(v['ganho'])}/h | {fmt(v['views'])} views | {v['titulo']}")
-            linhas.append(f"      {v['url']}")
+            linhas.append(f"- **{v['canal']} / {v['plataforma']}**: +{fmt(v['ganho'])}/h, "
+                          f"{fmt(v['views'])} views — [{celula(v['titulo'])}]({v['url']})")
         linhas.append("")
 
-    if top_hora:
-        linhas.append("Os que mais cresceram na ultima hora:")
-        for v in top_hora:
-            linhas.append(f"  [{v['plataforma']}] +{fmt(v['ganho'])} | {fmt(v['views'])} views | {v['titulo']}")
+    if any(v["ganho"] is None for v in atuais.values()):
+        linhas.append("_— na coluna \"View última hora\" = vídeo novo no monitor; "
+                      "a comparação aparece a partir da próxima hora._")
         linhas.append("")
-
-    if virais:
-        linhas.append(f"Seus virais (mais de {fmt(total_viral)} views):")
-        for v in virais[:15]:
-            linhas.append(f"  [{v['plataforma']}] {fmt(v['views'])} views | {fmt(v['curtidas'])} curtidas | {v['titulo']}")
-            linhas.append(f"      {v['url']}")
-        linhas.append("")
-
-    if not anteriores:
-        linhas.append("Primeira rodada: a partir da proxima hora o relatorio mostra quanto cada video cresceu.")
     for e in erros:
-        linhas.append("PROBLEMA: " + e)
+        linhas.append(f"⚠️ **Problema:** {celula(e)}")
 
-    assunto = f"🔥 {len(subindo)} video(s) viralizando" if subindo else "Relatorio de views"
+    assunto = f"🔥 {len(subindo)} vídeo(s) viralizando" if subindo else "Relatório de views"
     resumo_whats = None
     if subindo:
-        partes = [f"[{v['plataforma']}] +{fmt(v['ganho'])}/h - {v['titulo'][:50]}" for v in subindo[:5]]
+        partes = [f"[{v['canal']} / {v['plataforma']}] +{fmt(v['ganho'])}/h - {v['titulo'][:50]}"
+                  for v in subindo[:5]]
         resumo_whats = "Monitor de Views: viralizando agora!\n" + "\n".join(partes)
     return assunto, "\n".join(linhas), bool(subindo), resumo_whats
 
@@ -215,7 +314,7 @@ def publicar_no_github(token, repo, dono, assunto, texto):
             "body": f"@{dono} os relatórios do Monitor de Views chegam aqui, como comentários, toda hora.",
         }).encode())
         numero = nova["number"]
-    corpo = f"@{dono} **{assunto}**\n\n```\n{texto}\n```"
+    corpo = f"@{dono} **{assunto}**\n\n{texto}"
     http_json(f"{api}/{numero}/comments", metodo="POST", headers=cab,
               data=json.dumps({"body": corpo}).encode())
     return numero
@@ -235,22 +334,9 @@ def main():
         with open(ESTADO, encoding="utf-8") as f:
             anteriores = json.load(f).get("videos", {})
 
-    atuais, erros = {}, []
-    if env("YT_API_KEY") and env("YT_CHANNEL"):
-        try:
-            atuais.update(youtube_videos(env("YT_API_KEY"), env("YT_CHANNEL")))
-        except Exception as e:  # noqa: BLE001
-            erros.append(f"YouTube: {e}")
-    if env("TIKTOK_REFRESH_TOKEN"):
-        try:
-            token = tiktok_access_token(env("TIKTOK_CLIENT_KEY"), env("TIKTOK_CLIENT_SECRET"),
-                                        env("TIKTOK_REFRESH_TOKEN"))
-            atuais.update(tiktok_videos(token))
-        except Exception as e:  # noqa: BLE001
-            erros.append(f"TikTok: {e}")
-
+    atuais, inscritos, situacao, erros = coletar()
     assunto, texto, tem_alerta, whats = montar_relatorio(
-        atuais, anteriores, int(env("VIRAL_POR_HORA", "1000")), int(env("VIRAL_TOTAL", "100000")), erros)
+        atuais, anteriores, inscritos, situacao, int(env("VIRAL_POR_HORA", "1000")), erros)
     print(texto)
 
     # guarda so os numeros necessarios para a proxima comparacao (antes de enviar,
