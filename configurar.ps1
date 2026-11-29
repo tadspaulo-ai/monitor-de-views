@@ -1,7 +1,11 @@
 # Configurador do Monitor de Views
 # Guarda as chaves como segredos criptografados do GitHub e autoriza a conta do TikTok.
 # Nada do que voce digitar aqui aparece na tela nem fica salvo no PC.
-param([string]$Repo = 'tadspaulo-ai/monitor-de-views', [switch]$SoTikTok, [switch]$SoGmail, [switch]$SoWhatsApp)
+param([string]$Repo = 'tadspaulo-ai/monitor-de-views', [switch]$SoTikTok, [switch]$SoGmail, [switch]$SoWhatsApp,
+      [ValidateSet('Cortes', 'Ouvido', 'Sharp')][string]$Canal = 'Cortes')
+# -Canal escolhe qual conta do TikTok autorizar: Cortes (Cortes Games), Ouvido (Ouvido Afiado) ou Sharp (Sharp Ear Quiz)
+$SegredoTikTok = @{ Cortes = 'TIKTOK_REFRESH_TOKEN'; Ouvido = 'TIKTOK_REFRESH_TOKEN_OUVIDO'; Sharp = 'TIKTOK_REFRESH_TOKEN_SHARP' }[$Canal]
+$ContaTikTok = @{ Cortes = '@cortesdegamer_s'; Ouvido = '@ouvido.afiado'; Sharp = '@sharpearquiz' }[$Canal]
 
 $ErrorActionPreference = 'Stop'
 $gh = 'C:\Program Files\GitHub CLI\gh.exe'
@@ -113,7 +117,8 @@ if ($ck) {
   $listener = New-Object Net.HttpListener
   $listener.Prefixes.Add($redirect); $listener.Start()
   Write-Host ''
-  Write-Host 'Abrindo o TikTok no navegador. Entre na SUA conta do TikTok e clique em Autorizar...' -ForegroundColor Cyan
+  Write-Host "Abrindo o TikTok no navegador. Entre na conta $ContaTikTok e clique em Autorizar..." -ForegroundColor Cyan
+  Write-Host '(Se estiver logado em outra conta, troque de conta no TikTok antes de autorizar.)' -ForegroundColor Cyan
   Start-Process $url
   $ctx = $listener.GetContext()
   $code = $ctx.Request.QueryString['code']; $estado = $ctx.Request.QueryString['state']
@@ -126,7 +131,7 @@ if ($ck) {
     client_key = $ck; client_secret = $cs; code = $code; grant_type = 'authorization_code';
     redirect_uri = $redirect.TrimEnd('/'); code_verifier = $verifier }
   if (-not $tok.refresh_token) { throw "TikTok recusou: $($tok.error_description)" }
-  Set-Segredo 'TIKTOK_REFRESH_TOKEN' $tok.refresh_token
+  Set-Segredo $SegredoTikTok $tok.refresh_token
   Write-Host "  Escopos autorizados: $($tok.scope)" -ForegroundColor Green
 }
 
