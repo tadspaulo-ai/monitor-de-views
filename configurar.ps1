@@ -119,7 +119,12 @@ if ($ck) {
   Write-Host ''
   Write-Host "Abrindo o TikTok no navegador. Entre na conta $ContaTikTok e clique em Autorizar..." -ForegroundColor Cyan
   Write-Host '(Se estiver logado em outra conta, troque de conta no TikTok antes de autorizar.)' -ForegroundColor Cyan
-  Start-Process $url
+  # abre no Chrome de postagem do proprio canal (ja logado na conta certa), se existir
+  $perfil = @{ Ouvido = 'A:\Ouvido Afiado\chrome-postagem'; Sharp = 'A:\Sharp Ear Quiz\chrome-postagem'; Cortes = 'C:\Users\Usuario\.clipador\chrome-postagem' }[$Canal]
+  $chromeExe = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+  if ((Test-Path $chromeExe) -and (Test-Path $perfil)) {
+    Start-Process -FilePath $chromeExe -ArgumentList "--user-data-dir=`"$perfil`"", "`"$url`""
+  } else { Start-Process $url }
   $ctx = $listener.GetContext()
   $code = $ctx.Request.QueryString['code']; $estado = $ctx.Request.QueryString['state']
   $html = '<html><body style="font-family:sans-serif;padding:40px"><h2>Pronto! Pode fechar esta aba e voltar para a janela do configurador.</h2></body></html>'
