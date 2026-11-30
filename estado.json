@@ -1,5 +1,5 @@
 {
- "atualizado": "2026-11-30T01:19:53.092276+00:00",
+ "atualizado": "2026-11-30T04:06:33.201076+00:00",
  "videos": {
   "yt:Du6LycEpHmQ": {
    "views": 12
@@ -74,7 +74,7 @@
    "views": 25
   },
   "yt:-FfC-b4TInQ": {
-   "views": 16
+   "views": 18
   },
   "yt:Y1c5_CzhrKI": {
    "views": 14
@@ -174,6 +174,9 @@
   },
   "yt:eVA_AwNy7G0": {
    "views": 2
+  },
+  "tt:7711581828469001478": {
+   "views": 0
   },
   "tt:7711581726463560966": {
    "views": 9
@@ -314,7 +317,7 @@
    "views": 338
   },
   "tt:7710116480628624647": {
-   "views": 454
+   "views": 455
   },
   "tt:7710112922755796242": {
    "views": 363
@@ -593,7 +596,7 @@
    "views": 1
   },
   "tt:7640354912584486162": {
-   "views": 631
+   "views": 632
   },
   "tt:7642816962065714439": {
    "views": 137
@@ -647,34 +650,34 @@
    "views": 355
   },
   "yt:fdg5EyVOZag": {
-   "views": 23
+   "views": 41
   },
   "yt:wGkLIkfoRls": {
-   "views": 27
+   "views": 37
   },
   "yt:S680EcPU8pU": {
-   "views": 32
+   "views": 38
   },
   "yt:9faSjGBGOQM": {
-   "views": 56
+   "views": 57
   },
   "yt:5cNufb8gN6M": {
    "views": 24
   },
   "yt:4oxqFftVZ_M": {
-   "views": 124
+   "views": 125
   },
   "yt:0pmhYyHUnWw": {
    "views": 17
   },
   "tt:7712542613097729298": {
-   "views": 27
+   "views": 54
   },
   "tt:7712542470084594996": {
-   "views": 94
+   "views": 100
   },
   "tt:7712541172660571398": {
-   "views": 78
+   "views": 80
   },
   "tt:7712541679953218817": {
    "views": 97
@@ -689,36 +692,42 @@
    "views": 65
   },
   "yt:czngMYSfkww": {
-   "views": 0
+   "views": 8
   },
   "yt:FPc1KCm04PU": {
    "views": 2
   },
   "tt:7713742891465575687": {
-   "views": 10
+   "views": 38
   },
   "tt:7713465764786883892": {
-   "views": 62
+   "views": 71
   }
  },
  "inscritos": {
   "Cortes Games|YouTube": {
-   "2026-11-29": 19
+   "2026-11-29": 19,
+   "2026-11-30": 19
   },
   "Cortes Games|TikTok": {
-   "2026-11-29": 15
+   "2026-11-29": 15,
+   "2026-11-30": 15
   },
   "Ouvido Afiado|YouTube": {
-   "2026-11-29": 3
+   "2026-11-29": 3,
+   "2026-11-30": 3
   },
   "Ouvido Afiado|TikTok": {
-   "2026-11-29": 3
+   "2026-11-29": 3,
+   "2026-11-30": 3
   },
   "Sharp Ear Quiz|YouTube": {
-   "2026-11-29": 0
+   "2026-11-29": 0,
+   "2026-11-30": 0
   },
   "Sharp Ear Quiz|TikTok": {
-   "2026-11-29": 1
+   "2026-11-29": 1,
+   "2026-11-30": 1
   }
  }
 }
