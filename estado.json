@@ -1,14 +1,17 @@
 {
- "atualizado": "2026-12-01T01:33:24.754335+00:00",
+ "atualizado": "2026-12-01T03:54:57.379588+00:00",
  "videos": {
+  "yt:ZA1x18HaMyY": {
+   "views": 206
+  },
   "yt:o0CrOuH0Ts4": {
-   "views": 70
+   "views": 137
   },
   "yt:t_OHywz0q60": {
-   "views": 37
+   "views": 45
   },
   "yt:Tq__-z1UYFQ": {
-   "views": 182
+   "views": 234
   },
   "yt:_dsYuES8zQQ": {
    "views": 14
@@ -17,7 +20,7 @@
    "views": 12
   },
   "yt:6blePEfoRew": {
-   "views": 3
+   "views": 4
   },
   "yt:ukmNPT2EP1c": {
    "views": 27
@@ -50,13 +53,13 @@
    "views": 9
   },
   "yt:FR03jWpiS2Y": {
-   "views": 36
+   "views": 37
   },
   "yt:65nJFsYZaVU": {
    "views": 4
   },
   "yt:pueUK--VYlc": {
-   "views": 1047
+   "views": 1048
   },
   "yt:Kvmwn2uACfM": {
    "views": 18
@@ -83,10 +86,10 @@
    "views": 42
   },
   "yt:cXSsRf30V8w": {
-   "views": 25
+   "views": 26
   },
   "yt:-FfC-b4TInQ": {
-   "views": 36
+   "views": 37
   },
   "yt:Y1c5_CzhrKI": {
    "views": 14
@@ -128,7 +131,7 @@
    "views": 299
   },
   "yt:txKk3uUvluw": {
-   "views": 19
+   "views": 20
   },
   "yt:BKHGE_sC348": {
    "views": 569
@@ -186,6 +189,9 @@
   },
   "yt:eVA_AwNy7G0": {
    "views": 2
+  },
+  "tt:7711582505333312774": {
+   "views": 1
   },
   "tt:7711582455257451794": {
    "views": 0
@@ -335,7 +341,7 @@
    "views": 2
   },
   "tt:7710113133175524616": {
-   "views": 352
+   "views": 353
   },
   "tt:7710114667263233287": {
    "views": 375
@@ -623,7 +629,7 @@
    "views": 1
   },
   "tt:7640354912584486162": {
-   "views": 632
+   "views": 634
   },
   "tt:7642816962065714439": {
    "views": 137
@@ -677,7 +683,7 @@
    "views": 355
   },
   "yt:nPfnBrxJjGY": {
-   "views": 41
+   "views": 42
   },
   "yt:fdg5EyVOZag": {
    "views": 63
@@ -701,13 +707,13 @@
    "views": 17
   },
   "tt:7712542597616618804": {
-   "views": 24
+   "views": 54
   },
   "tt:7712542664620821812": {
-   "views": 65
+   "views": 76
   },
   "tt:7712542613097729298": {
-   "views": 76
+   "views": 79
   },
   "tt:7712542470084594996": {
    "views": 101
@@ -728,10 +734,10 @@
    "views": 65
   },
   "yt:AVEwdaD_uWU": {
-   "views": 0
+   "views": 1
   },
   "yt:V_iWnL6koHM": {
-   "views": 8
+   "views": 16
   },
   "yt:czngMYSfkww": {
    "views": 25
@@ -740,13 +746,13 @@
    "views": 4
   },
   "tt:7713831449845157138": {
-   "views": 5
+   "views": 32
   },
   "tt:7713831290629377332": {
-   "views": 60
+   "views": 66
   },
   "tt:7713742891465575687": {
-   "views": 71
+   "views": 72
   },
   "tt:7713465764786883892": {
    "views": 83
@@ -755,27 +761,33 @@
  "inscritos": {
   "Cortes Games|YouTube": {
    "2026-11-29": 19,
-   "2026-11-30": 19
+   "2026-11-30": 19,
+   "2026-12-01": 19
   },
   "Cortes Games|TikTok": {
    "2026-11-29": 15,
-   "2026-11-30": 18
+   "2026-11-30": 18,
+   "2026-12-01": 18
   },
   "Ouvido Afiado|YouTube": {
    "2026-11-29": 3,
-   "2026-11-30": 3
+   "2026-11-30": 3,
+   "2026-12-01": 3
   },
   "Ouvido Afiado|TikTok": {
    "2026-11-29": 3,
-   "2026-11-30": 5
+   "2026-11-30": 5,
+   "2026-12-01": 5
   },
   "Sharp Ear Quiz|YouTube": {
    "2026-11-29": 0,
-   "2026-11-30": 1
+   "2026-11-30": 1,
+   "2026-12-01": 1
   },
   "Sharp Ear Quiz|TikTok": {
    "2026-11-29": 1,
-   "2026-11-30": 4
+   "2026-11-30": 4,
+   "2026-12-01": 4
   }
  }
 }
