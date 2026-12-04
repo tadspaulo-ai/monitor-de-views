@@ -32,8 +32,10 @@ jobs:
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
           TIKTOK_REFRESH_TOKEN_OUVIDO: ${{ secrets.TIKTOK_REFRESH_TOKEN_OUVIDO }}
           TIKTOK_REFRESH_TOKEN_SHARP: ${{ secrets.TIKTOK_REFRESH_TOKEN_SHARP }}
+          TIKTOK_REFRESH_TOKEN_TERROR: ${{ secrets.TIKTOK_REFRESH_TOKEN_TERROR }}
           YT_CHANNEL_OUVIDO: ${{ vars.YT_CHANNEL_OUVIDO }}
           YT_CHANNEL_SHARP: ${{ vars.YT_CHANNEL_SHARP }}
+          YT_CHANNEL_TERROR: ${{ vars.YT_CHANNEL_TERROR }}
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
