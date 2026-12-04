@@ -1,17 +1,21 @@
-"""Monitor de Views: le as estatisticas dos videos e os inscritos dos 4 canais
-(Cortes Games, Ouvido Afiado, Sharp Ear Quiz e Ouvinte do Medo) no YouTube e no TikTok, compara
+"""Monitor de Views: le as estatisticas dos videos e os inscritos dos 6 canais
+(Cortes Games, Ouvido Afiado, Sharp Ear Quiz, Ouvinte do Medo e American
+Celebrities Story EN e BR) no YouTube e no TikTok, compara
 com a rodada anterior e publica um relatorio em tabelas (comentario na issue #1,
 que o GitHub manda por e-mail) e, opcionalmente, alertas por WhatsApp (CallMeBot).
 
 Configuracao por variaveis de ambiente (segredos do GitHub Actions):
-  YT_API_KEY                         -> chave da API do YouTube (vale para os 4 canais)
+  YT_API_KEY                         -> chave da API do YouTube (vale para todos os canais)
   YT_CHANNEL                         -> @handle ou ID do canal Cortes Games
-  YT_CHANNEL_OUVIDO, YT_CHANNEL_SHARP, YT_CHANNEL_TERROR (opcionais; padrao = handles abaixo)
+  YT_CHANNEL_OUVIDO, YT_CHANNEL_SHARP, YT_CHANNEL_TERROR,
+  YT_CHANNEL_CELEB, YT_CHANNEL_CELEB_BR (opcionais; padrao = handles abaixo)
   TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET
   TIKTOK_REFRESH_TOKEN               -> conta do TikTok do Cortes Games
   TIKTOK_REFRESH_TOKEN_OUVIDO        -> conta do TikTok do Ouvido Afiado
   TIKTOK_REFRESH_TOKEN_SHARP         -> conta do TikTok do Sharp Ear Quiz
   TIKTOK_REFRESH_TOKEN_TERROR        -> conta do TikTok do Ouvinte do Medo
+  TIKTOK_REFRESH_TOKEN_CELEB         -> conta do TikTok do American Celebrities Story
+  TIKTOK_REFRESH_TOKEN_CELEB_BR      -> conta do TikTok do American Celebrities Story BR
   GMAIL_USER, GMAIL_APP_PASSWORD, EMAIL_TO (opcional; padrao = GMAIL_USER)
   CALLMEBOT_PHONE, CALLMEBOT_APIKEY (opcional, WhatsApp)
   VIRAL_POR_HORA   (padrao 1000)  -> views ganhas em 1 hora para virar alerta
@@ -33,7 +37,7 @@ ESTADO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "estado.json")
 BRT = timezone(timedelta(hours=-3))
 PLATAFORMAS = ("YouTube", "TikTok")
 
-# Os 4 canais. "yt_env"/"tt_env" = nome do segredo; "yt_padrao" = handle publico.
+# Os canais. "yt_env"/"tt_env" = nome do segredo; "yt_padrao" = handle publico.
 CANAIS = [
     {"nome": "Cortes Games", "yt_env": "YT_CHANNEL", "yt_padrao": None,
      "tt_env": "TIKTOK_REFRESH_TOKEN"},
@@ -43,6 +47,10 @@ CANAIS = [
      "tt_env": "TIKTOK_REFRESH_TOKEN_SHARP"},
     {"nome": "Ouvinte do Medo", "yt_env": "YT_CHANNEL_TERROR", "yt_padrao": "UCL4PqAioN3IvtUgAnfO2PUQ",
      "tt_env": "TIKTOK_REFRESH_TOKEN_TERROR"},
+    {"nome": "American Celebrities Story", "yt_env": "YT_CHANNEL_CELEB", "yt_padrao": "@AmericanCelebritiesStory",
+     "tt_env": "TIKTOK_REFRESH_TOKEN_CELEB"},
+    {"nome": "American Celebrities Story BR", "yt_env": "YT_CHANNEL_CELEB_BR", "yt_padrao": "@StoryAmericanCelebritiesBR",
+     "tt_env": "TIKTOK_REFRESH_TOKEN_CELEB_BR"},
 ]
 
 
@@ -167,7 +175,7 @@ def tiktok_videos(access_token, limite=500):
 
 # ---------------------------------------------------------------- Coleta
 def coletar():
-    """Le os 4 canais. Devolve (videos, inscritos, situacao, erros).
+    """Le todos os canais. Devolve (videos, inscritos, situacao, erros).
     situacao[(canal, plataforma)] = "ok" | "nao configurado" | "erro"."""
     videos, inscritos, situacao, erros = {}, {}, {}, []
     yt_key = env("YT_API_KEY")
