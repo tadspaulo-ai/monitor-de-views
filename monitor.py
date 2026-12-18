@@ -1,6 +1,6 @@
-"""Monitor de Views: le as estatisticas dos videos e os inscritos dos 6 canais
-(Cortes Games, Ouvido Afiado, Sharp Ear Quiz, Ouvinte do Medo e American
-Celebrities Story EN e BR) no YouTube e no TikTok, compara
+"""Monitor de Views: le as estatisticas dos videos e os inscritos dos 7 canais
+(Cortes Games, Ouvido Afiado, Sharp Ear Quiz, Ouvinte do Medo, American
+Celebrities Story EN e BR e IINV3N) no YouTube e no TikTok, compara
 com a rodada anterior e publica um relatorio em tabelas (comentario na issue #1,
 que o GitHub manda por e-mail) e, opcionalmente, alertas por WhatsApp (CallMeBot).
 
@@ -8,7 +8,7 @@ Configuracao por variaveis de ambiente (segredos do GitHub Actions):
   YT_API_KEY                         -> chave da API do YouTube (vale para todos os canais)
   YT_CHANNEL                         -> @handle ou ID do canal Cortes Games
   YT_CHANNEL_OUVIDO, YT_CHANNEL_SHARP, YT_CHANNEL_TERROR,
-  YT_CHANNEL_CELEB, YT_CHANNEL_CELEB_BR (opcionais; padrao = handles abaixo)
+  YT_CHANNEL_CELEB, YT_CHANNEL_CELEB_BR, YT_CHANNEL_IINV3N (opcionais; padrao = handles abaixo)
   TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET
   TIKTOK_REFRESH_TOKEN               -> conta do TikTok do Cortes Games
   TIKTOK_REFRESH_TOKEN_OUVIDO        -> conta do TikTok do Ouvido Afiado
@@ -16,6 +16,7 @@ Configuracao por variaveis de ambiente (segredos do GitHub Actions):
   TIKTOK_REFRESH_TOKEN_TERROR        -> conta do TikTok do Ouvinte do Medo
   TIKTOK_REFRESH_TOKEN_CELEB         -> conta do TikTok do American Celebrities Story
   TIKTOK_REFRESH_TOKEN_CELEB_BR      -> conta do TikTok do American Celebrities Story BR
+  TIKTOK_REFRESH_TOKEN_IINV3N        -> conta do TikTok do IINV3N
   GMAIL_USER, GMAIL_APP_PASSWORD, EMAIL_TO (opcional; padrao = GMAIL_USER)
   CALLMEBOT_PHONE, CALLMEBOT_APIKEY (opcional, WhatsApp)
   VIRAL_POR_HORA   (padrao 1000)  -> views ganhas em 1 hora para virar alerta
@@ -51,6 +52,8 @@ CANAIS = [
      "tt_env": "TIKTOK_REFRESH_TOKEN_CELEB"},
     {"nome": "American Celebrities Story BR", "yt_env": "YT_CHANNEL_CELEB_BR", "yt_padrao": "@StoryAmericanCelebritiesBR",
      "tt_env": "TIKTOK_REFRESH_TOKEN_CELEB_BR"},
+    {"nome": "IINV3N", "yt_env": "YT_CHANNEL_IINV3N", "yt_padrao": "UCizYlG3yLWRNB6yj-jstNbQ",
+     "tt_env": "TIKTOK_REFRESH_TOKEN_IINV3N"},
 ]
 
 
