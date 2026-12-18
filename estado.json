@@ -1,17 +1,14 @@
 {
- "atualizado": "2026-12-18T20:31:40.037840+00:00",
+ "atualizado": "2026-12-18T21:32:15.565748+00:00",
  "videos": {
-  "yt:kuPemeEDWhM": {
-   "views": 0
-  },
   "yt:qX3bxquwZpM": {
-   "views": 663
+   "views": 711
   },
   "yt:ZGBC26Gd0a8": {
    "views": 71
   },
   "yt:t9A8i10tzDk": {
-   "views": 263
+   "views": 266
   },
   "yt:ZRxesyCYzMo": {
    "views": 49
@@ -20,13 +17,13 @@
    "views": 1142
   },
   "yt:VaWCa6szYmo": {
-   "views": 151
+   "views": 152
   },
   "yt:Z3y9agAsZxQ": {
-   "views": 171
+   "views": 195
   },
   "yt:qvoP_eGRPvM": {
-   "views": 367
+   "views": 371
   },
   "yt:tEMlwJWOLl8": {
    "views": 414
@@ -365,7 +362,7 @@
    "views": 14
   },
   "yt:nbn4F-fkvqI": {
-   "views": 1231
+   "views": 1233
   },
   "yt:WdNoqKsedRY": {
    "views": 255
@@ -1271,13 +1268,13 @@
    "views": 358
   },
   "yt:BrlxUmipVnA": {
-   "views": 0
+   "views": 3
   },
   "yt:F45yJOiNCXU": {
    "views": 10
   },
   "yt:HgrlL92USiI": {
-   "views": 14
+   "views": 15
   },
   "yt:d3mV_68mXWg": {
    "views": 11
@@ -1370,10 +1367,10 @@
    "views": 18
   },
   "tt:7717641419279584564": {
-   "views": 4
+   "views": 41
   },
   "tt:7717641117407218945": {
-   "views": 78
+   "views": 81
   },
   "tt:7717270586728189190": {
    "views": 90
@@ -1519,11 +1516,14 @@
   "tt:7712541483085073665": {
    "views": 65
   },
+  "yt:9VO_CW_tkCY": {
+   "views": 0
+  },
   "yt:zvmEJTddJkg": {
-   "views": 4
+   "views": 0
   },
   "yt:UQbD5k1Yt9Y": {
-   "views": 10
+   "views": 11
   },
   "yt:T1zUlGhNZZI": {
    "views": 7
@@ -1630,8 +1630,11 @@
   "yt:FPc1KCm04PU": {
    "views": 9
   },
+  "tt:7717699384355376436": {
+   "views": 0
+  },
   "tt:7717699102070312244": {
-   "views": 22
+   "views": 35
   },
   "tt:7717328179513380116": {
    "views": 64
@@ -1820,13 +1823,13 @@
    "views": 38
   },
   "tt:7717566861013044532": {
-   "views": 87
+   "views": 90
   },
   "tt:7717551381845986561": {
-   "views": 73
+   "views": 74
   },
   "tt:7717281103698152724": {
-   "views": 82
+   "views": 83
   },
   "tt:7717265383975046420": {
    "views": 133
@@ -1878,6 +1881,9 @@
   },
   "tt:7715304908727012609": {
    "views": 81
+  },
+  "yt:FGeACZVZrVE": {
+   "views": 0
   },
   "yt:94_hBHx3ZZY": {
    "views": 0
@@ -1969,11 +1975,14 @@
   "yt:Bv751tdHTLQ": {
    "views": 0
   },
+  "tt:7718692629835173126": {
+   "views": 4
+  },
   "tt:7718692514181549364": {
-   "views": 34
+   "views": 39
   },
   "tt:7718692340424084742": {
-   "views": 223
+   "views": 241
   },
   "tt:7718692179069406470": {
    "views": 85
@@ -2144,19 +2153,19 @@
    "views": 3
   },
   "tt:7718690070009597190": {
-   "views": 37
+   "views": 71
   },
   "tt:7718689920285674759": {
-   "views": 121
+   "views": 132
   },
   "tt:7718689715272076552": {
-   "views": 239
+   "views": 256
   },
   "tt:7718689682560650548": {
    "views": 157
   },
   "tt:7718689491417844998": {
-   "views": 205
+   "views": 210
   },
   "tt:7718689388124835124": {
    "views": 415
@@ -2236,11 +2245,17 @@
   "tt:7715429196146773255": {
    "views": 104
   },
+  "yt:WJvMdLCU3WM": {
+   "views": 0
+  },
   "yt:Tx-JCYR_L-I": {
    "views": 4
   },
   "yt:OoqPbWqvG0c": {
    "views": 68
+  },
+  "tt:7720619954063576372": {
+   "views": 12
   },
   "tt:7662149270832712968": {
    "views": 171
@@ -2268,6 +2283,9 @@
   },
   "tt:7598391345450962183": {
    "views": 295
+  },
+  "yt:kuPemeEDWhM": {
+   "views": 0
   }
  },
  "inscritos": {
